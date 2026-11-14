@@ -133,12 +133,12 @@ jobs:
           RUN_ID: ${{ steps.inputs.outputs.run_id }}
         run: |
           set -euo pipefail
-          read -r -a tags <<< "$FEATURES"
+          read -r -a words <<< "$FEATURES"
           args=(--channel "$CHANNEL" --isabelle-build "$B")
           [ -z "$RUN_ID" ] || args+=(--rehearsal)
           python3 tool/tools/release-plan "${args[@]}" \
             --tool-version "${{ steps.tool.outputs.version }}" --tool-prefix "${{ steps.tool.outputs.prefix }}" \
-            "${tags[@]}" > plan.json
+            "${words[@]}" > plan.json
           cat plan.json
           echo "isabelle_version=$(jq -r .isabelle_version plan.json)" >> "$GITHUB_OUTPUT"
           echo "isabelle_non_pristine_build=$(jq -r .isabelle_non_pristine_build plan.json)" >> "$GITHUB_OUTPUT"
