@@ -1,6 +1,6 @@
 ---
 name: isabelle-patch-feature
-description: How to work on a patch-based Isabelle feature, one that changes Isabelle's own sources and ships as an isabelle-patch-control package (light_locale, local_datatype, dot_syntax, fast_abbrev_printing, ...). Read it before you edit, build or commit in such a feature's Isabelle trees, merge its bases, release it, put its trees on a machine, move daily, open a feature, change its bases, or upgrade it to a new Isabelle release.
+description: How to work on a patch-based Isabelle feature, one that changes Isabelle's own sources and ships as an isabelle-patch-control package (light_locale, local_datatype, dot_syntax, fast_abbrev_printing, ...). Read it before you edit, build or commit in such a feature's Isabelle trees, merge its bases, release it, put its trees on a machine, move daily, open a feature, change its bases, upgrade it to a new Isabelle release, or retire a release line.
 ---
 
 # Working on a patch-based Isabelle feature
@@ -132,6 +132,11 @@ Before you start:
     git -C <feature repository> pull --ff-only
     git -C <private tree> pull --ff-only
     bash <feature repository>/init.sh
+
+If the feature repository's pull warns `unable to rmdir 'worktrees/<R>-<F>'`, or
+`<feature repository>/worktrees/` holds a directory `<R>-<F>` that its `.gitmodules` does not name, the
+line `<R>` was retired there and its trees were left on this machine: remove them by 3.10 steps 1 and 3;
+the owner's order that retired `<R>` covers them.
 
 If a pull says it cannot fast-forward, the branch moved on two machines and only a merge commit can
 join them: ask the owner. While a merge of yours in the private tree (3.3, 3.9) waits for its commit,
@@ -369,6 +374,58 @@ the foundation (3.8) exists, and each of your bases on the new line has its `<R2
 6. Release by 3.4 once your bases have released on the new line.
 
 Later fixes of the old line come over by the same merge.
+
+### 3.10 Retiring a release line (on the owner's order)
+
+Retiring `<R>` removes the private and stock trees of `<R>` from every machine, with their git data and
+heaps; the shared tree `contrib/<R>` goes separately (step 4). GitHub's `<R>/*` branches and tags, the
+packages built from them and each `<package dir>/patches/<R>/` stay, so a feature can be registered on
+`<R>` again by 3.9 steps 1 and 3, with `<R>` for `<R2>`. Each feature repository does step 2 on its own,
+in any sequence with the others. The owner's order to retire `<R>` covers steps 1 and 3 on every machine;
+step 2's commit and its push each need their own order, and step 4 needs an order for each machine.
+
+1. **Check, on each machine, right before step 2 or 3 deletes trees there.** First notify every session
+   on the machine that may run these trees. Then, for each private and stock tree `<tree>` of `<R>` in
+   the feature repository:
+
+       git -C <tree> fetch
+       git -C <tree> status --porcelain                       # must print nothing
+       git -C <tree> log --branches --not --remotes --oneline # must print nothing
+
+   and for the feature repository itself:
+
+       git -C <feature repository> fetch
+       git -C <feature repository> log --branches --not --remotes --oneline # must print nothing
+
+   If a `status` or `log` command prints something, stop and ask the owner.
+2. **Unregister, once per feature repository, on one machine, when the owner orders its commit.**
+   `git -C <feature repository> diff --cached --quiet --ignore-submodules=none` must exit 0. Otherwise
+   something is already staged there (for example a registration waiting for 3.9 step 3): ask the owner;
+   it is committed and pushed first, each on its own order. Then step 1, then:
+
+       git -C <feature repository> rm -f worktrees/<R>-<F> worktrees/<R>-<F>-stock ...   # both trees of every <F> it registers on <R>
+       git -C <feature repository> commit -m "Retire <R>"
+
+   The commit takes everything staged, which is only what `git rm -f` staged. The `-f` is safe after
+   step 1, and it is needed: without it git refuses a tree whose commit has moved since the feature
+   repository recorded it (at registration or at a release), which is normal. Push on order.
+3. **Remove what is left, on every machine that had the trees:** on the machine where step 2 ran, right
+   after it; on another machine, once a pull of the feature repository has brought step 2's commit, after
+   step 1. For each tree, `<name>` being `<R>-<F>` or `<R>-<F>-stock` (on another machine: each directory
+   `<feature repository>/worktrees/<R>-<F>` or `<R>-<F>-stock` that `.gitmodules` no longer names):
+
+       rm -rf <feature repository>/worktrees/<name> ~/.isabelle/<name> \
+              "$(git -C <feature repository> rev-parse --path-format=absolute --git-path modules/worktrees/<name>)"
+       git -C <feature repository> config --remove-section submodule.worktrees/<name>
+
+4. **Remove the shared tree `contrib/<R>`, on the owner's order for that machine,** once nothing on the
+   machine uses it: no feature repository there registers `<R>`
+   (`grep -l 'branch = <R>/' contrib/*/.gitmodules` prints nothing), and no MLML setting or tool names it
+   (for example `envir.sh`, section 2).
+   Notify every session that may run it, check it as in step 1, then `rm -rf contrib/<R>`. Remove its
+   user directory too (`rm -rf ~/.isabelle/<R>`, section 1), unless another Isabelle installation on the
+   machine still uses it: that installation's own `bin/isabelle getenv -b ISABELLE_HOME_USER`, run from a
+   shell where `env | grep ^ISABELLE_` prints nothing, prints this directory.
 
 ## 4. Where the details are
 

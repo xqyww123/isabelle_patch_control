@@ -835,6 +835,16 @@
       - **撤下发行线第三轮复审**（2026-11-14，用户"复审通过了吗？没有的话需要复审吗？需要的话请启动"）：作者答——第二轮说改完 D1-D5 即过，
         但校读之后又改了实质内容（第 3 步怎么认树、第 4 步 getenv 的干净 shell、3.2 那句），这些没评审过，需要复审。wf_723d590a-2aa 在跑
         （两个视角：命令与事实、读者；每条一个辩护；judge；Opus 5.5 xhigh；记录放 `/var/tmp/claude-review-retire/round3/`）。
+      - **用户 2026-11-14**："“始终用中文回复你”不要进记忆"；"如果全部代码都通过评审了，你可以提交，否则等待评审"（据此提交了 4b3347c：
+        代码评审唯一的修正与本计划；撤下发行线的 SKILL 与设计稿等复审，未提交；没说推送，未推）；转告 conda 会话那次发布："随你"（已转告运行
+        43119657199）；撤下发行线用到 Isabelle2025-2："等评审通过后，应用"。**这就是撤下 Isabelle2025-2 的命令**：按 SKILL 3.10，它覆盖每台机器的
+        第 1、3 步；第 2 步每个仓库的提交与推送、第 4 步每台机器，仍各自等令（用户 11-02"不批准"让撤线命令顺带批提交推送）。应用前要先：四个仓库
+        （local_datatype、localized_record、local_type_abbrev、qiyuan_dev_patches）暂存的 2026 登记提交并推送、dot_syntax b8f3070 推送——都各自等令，
+        是各 feature 会话的事；第 1 步先通知会用这些树的会话。第 4 步本机暂不做（MLML 里 evaluation/autocorrode.py 等仍写着 contrib/Isabelle2025-2）。
+      - **第三轮复审结果**（wf_723d590a-2aa）：judge 通过，三处作者自改、不再审、没有要用户定的：第 4 步"no MLML file names it"改回"no MLML setting or
+        tool names it"（校读时被不声不响地扩成了 file，MLML 里有 31 个文件提到这棵树，大多是计划与记录，条件永远满足不了）；事实 2 与代价 3 写实：
+        `~/ci-work` 下未改的拷贝在干净 shell 里也打印 `~/.isabelle/Isabelle2025-2`，所以第 4 步的检查会留下它，但那里的脚本都用假 HOME 跑——本机第 4 步
+        的命令可以一并点名这个目录；设计稿第 2、5、6 节三句与 D2 及 3.2 那句对齐。设计稿成 draft 4（accepted），SKILL 改一处。
       - **补丁工具 macOS 改动已提交推送**（用户在本会话："补丁工具 macOS 改动请提交并推送"，2026-11-11）：提交 3d3b4e7（accept.yml、
         release-features.yml、tests.yml、RELEASE.md、SKILL——SKILL 实际在补丁工具仓库里，MLML 的 .claude/skills/isabelle-patch-feature 是指向它的链接），
         按路径提交，第二步的改动未混入；已推 origin，已告诉 net printing 提交哈希；tests.yml 运行 42956028751 全绿（accept 只剩三条腿）。其他四个仓库
