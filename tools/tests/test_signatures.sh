@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Toy run of `isabelle-patch-control check-signatures`: ML files with signature sections, entries
-# kept, added, removed, retyped, commented, continued over lines, with type parameters, in a new
-# file; -C naming another clone.  Usage: test_signatures.sh [<scratch dir>]
+# kept, added, removed, retyped, listed as changed, commented (also over several lines), continued
+# over lines, with type parameters, in a new file; -C naming another clone.
+# Usage: test_signatures.sh [<scratch dir>]
 set -euo pipefail
 . "$(dirname "$0")/harness.sh" "$@"
 cd "$work"
@@ -29,7 +30,7 @@ EOF
 git add -A; git commit -q -m base; base=$(git rev-parse HEAD)
 
 # feature: one entry added to LOCALE (continued over two lines), datatypes and a type with type
-# parameters, a new file
+# parameters, a comment over several lines whose lines start like entries, a new file
 cat > src/Pure/locale.ML <<'EOF'
 signature LOCALE =
 sig
@@ -42,6 +43,10 @@ sig
     string * morphism -> Context.generic -> Context.generic
   val is_light: theory ->
     string -> bool
+  (*Free variables not fixed and
+    type variables not declared become schematic (*a nested comment
+    val hidden: int*) there.
+    val commented_out: int*)
   exception Bad of string
 end;
 
@@ -85,6 +90,25 @@ sed -i '/other.ML/d' additions.txt
 expect refused "removed and retyped entries"                     -- cs "$base" "$broken" additions.txt
 saw "reports the removed exception" "LOCALE: exception Bad of string"
 saw "reports the retyped val as changed" "OTHER: val x: int"
+
+# a retyped entry that the list names as changed; a removed entry cannot be listed
+{ cat additions.txt; echo "changed src/Pure/other.ML OTHER val x"; } > changed.txt
+expect refused "a retyped entry listed as changed, next to a removed one" -- cs "$base" "$broken" changed.txt
+saw "still reports the removed exception" "LOCALE: exception Bad of string"
+check "does not report the listed change" '! /usr/bin/grep -q "OTHER: val x: int" "$work/out"'
+git reset -q --hard "$feat"                                         # toy repository only
+sed -i 's/val x: int/val x: string/' src/Pure/other.ML
+git commit -q -am retyped; retyped=$(git rev-parse HEAD)
+expect ok      "a retyped entry listed as changed"                 -- cs "$base" "$retyped" changed.txt
+saw "counts it apart from the additions" "but 1 listed as changed, 5 additions as listed"
+expect refused "the same entry not listed as changed"              -- cs "$base" "$retyped" additions.txt
+saw "reports it as changed" "OTHER: val x: int"
+expect refused "an entry listed as changed that did not change"    -- cs "$base" "$feat" changed.txt
+saw "names it" "listed as changed but not changed: src/Pure/other.ML OTHER val x"
+echo "changed src/Pure/locale.ML LOCALE exception Bad" >> changed.txt
+expect refused "a removed entry listed as changed"                 -- cs "$base" "$broken" changed.txt
+saw "reports it as disappeared all the same" "LOCALE: exception Bad of string"
+saw "and as not changed" "listed as changed but not changed: src/Pure/locale.ML LOCALE exception Bad"
 
 echo "--- -C: both revisions resolved, and the files read, in that repository"
 git clone -q . ../clone; cd ../clone; git reset -q --hard "$feat"     # toy clone only

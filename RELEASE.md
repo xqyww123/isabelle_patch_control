@@ -37,7 +37,10 @@ Before a feature can be released, its package directory holds, committed:
   `git diff-tree -r --no-renames --name-only <base commit> <tip>`, which is how the SKILL makes it).
 - `tools/signature_additions.txt`: every signature entry the feature adds to an `.ML` file, as
   `<path> <SIGNATURE NAME> <keyword> <name>` (gate 4, signatures, `isabelle-patch-control check-signatures`);
-  empty if none.
+  empty if none. An entry of the base that the feature keeps under the same name with another
+  type is refused unless the file lists it as `changed <path> <SIGNATURE NAME> <keyword> <name>`,
+  which needs the owner's decision: code written for the base may no longer compile. An entry the
+  feature removes is always refused.
 - `tools/required_sessions.txt`: the sessions to build before a release; at least one, for example
   `Pure` and `HOL`. The feature's `tools/release_build.sh` builds them.
 - `tools/release_build.sh`, unless the feature has none: how the feature is built before a release, by

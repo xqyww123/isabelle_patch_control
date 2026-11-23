@@ -171,7 +171,7 @@ def feature_release(where: Path, feature: str, m: str, package: Path):
     heads = listed(additions)
     if problems := check_signatures.check(tree, base_commit, tip, heads, str(additions)):
         raise Refused("gate 4 (signatures):\n" + "\n".join(f"ERROR: {p}" for p in problems))
-    print(f"gate 4 (signatures): every entry of the base commit unchanged, {len(heads)} additions as listed")
+    print("gate 4 (signatures): every entry of the base commit unchanged" + check_signatures.passed(heads))
 
     # provenance
     provenance = [

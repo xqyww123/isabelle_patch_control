@@ -304,7 +304,7 @@ def developer_run(args) -> int:
         print(f"ERROR: {problem}")
     if problems:
         return 1
-    print(f"signature sections: every entry of {args.base} unchanged in {args.rev}, {len(heads)} additions as listed")
+    print(f"signature sections: every entry of {args.base} unchanged in {args.rev}" + check_signatures.passed(heads))
     return 0
 
 
