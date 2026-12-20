@@ -460,8 +460,9 @@ them separately. Use a new name for an incompatible type: a mismatch is a load e
 
 Import `Performant_Isabelle_ML.Performant_Isabelle_ML` directly or transitively. The conda package
 is `isabelle-performant-ml`; the client need not depend on the dispatcher or the optional patch.
-Check that the library version defines `optional_feature`: this support is not yet merged.
-An unknown antiquotation means the client syntax is missing, not that the function is absent.
+Use a version that includes `library/optional_feature.ML` (introduced in `Performant_Isabelle_ML`
+commit `7e0a61b`). An unknown `optional_feature` antiquotation means the client syntax is missing,
+not that the requested function is absent.
 
 ```sml
 structure My_Search =
