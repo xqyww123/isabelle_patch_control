@@ -1,6 +1,6 @@
 ---
 name: isabelle-patch-feature
-description: How to work on a patch-based Isabelle feature, one that changes Isabelle's own sources and ships as an isabelle-patch-control package (light_locale, local_datatype, dot_syntax, fast_abbrev_printing, ...). Read it before you edit, build or commit in such a feature's Isabelle trees, merge its bases, release it, put its trees on a machine, move daily, open a feature, change its bases, upgrade it to a new Isabelle release, or retire a release line.
+description: Use when exporting ML functions from an Isabelle patch, calling optional patch functions from a library that must also work on stock Isabelle, or replacing per-feature ML compilation probes. Also covers developing and releasing patch-based Isabelle features with isabelle-patch-control (light_locale, local_datatype, dot_syntax, fast_abbrev_printing, ...). Read it before you edit, build or commit in a feature's Isabelle trees, merge its bases, release it, put its trees on a machine, move daily, open a feature, change its bases, upgrade it to a new Isabelle release, or retire a release line.
 ---
 
 # Working on a patch-based Isabelle feature
@@ -427,7 +427,83 @@ step 2's commit and its push each need their own order, and step 4 needs an orde
    machine still uses it: that installation's own `bin/isabelle getenv -b ISABELLE_HOME_USER`, run from a
    shell where `env | grep ^ISABELLE_` prints nothing, prints this directory.
 
-## 4. Where the details are
+## 4. Exporting ML functions and calling them from stock-compatible libraries
+
+A library can use a patch's extra functionality when available and still compile on stock Isabelle.
+Direct references to the patch's ML structures would fail on stock Isabelle. Instead of compiling
+ML to probe for each feature, use the dynamic dispatcher to request a function by name and type.
+Only explicitly exported functions are available this way. Call required dependencies directly.
+
+### 4.1 Exporting a function
+
+In a patch with `dynamic_dispatcher`, register a compiled ML value in global theory ML:
+
+```sml
+structure Example =
+struct
+  fun accept th = Thm.nprems_of th = 0;
+end;
+
+val _ = Theory.setup @{provide_feature Example.accept};
+```
+
+To export an existing function under a different name:
+
+```sml
+val _ = Theory.setup @{provide_feature Example.count = Thm.nprems_of};
+```
+
+Export related functions as one record if they should be available together; otherwise register
+them separately. Use a new name for an incompatible type: a mismatch is a load error, not absence.
+
+### 4.2 Calling an optional function
+
+Import `Performant_Isabelle_ML.Performant_Isabelle_ML` directly or transitively. The conda package
+is `isabelle-performant-ml`; the client need not depend on the dispatcher or the optional patch.
+Check that the library version defines `optional_feature`: this support is not yet merged.
+An unknown antiquotation means the client syntax is missing, not that the function is absent.
+
+```sml
+structure My_Search =
+struct
+  val get_accept = @{optional_feature Example.accept :: \<open>thm -> bool\<close>};
+
+  fun select thy thms =
+    (case get_accept thy of
+      NONE => thms
+    | SOME accept => filter accept thms);
+end;
+```
+
+`Example.accept` is the exported name, not an ML reference. The client need not see `Example`.
+`get_accept` has type `theory -> (thm -> bool) option`. Without the dispatcher, every lookup
+returns `NONE`, even if an older patch defines the structure.
+
+A patch that already depends on the dispatcher uses `@{dynamic_feature ...}` instead, with the
+same arguments and result. Both `dynamic_feature` and `provide_feature` are available after
+`ML/dynamic_dispatcher.ML` in `src/Pure/ROOT.ML`.
+
+### 4.3 Types and theory scope
+
+- Declare the lookup once in a `val` initializer in global theory ML, not inside a function.
+- Request a type with no free type variables, visible before the ML block. Different requests can
+  specialize the same polymorphic function to different types.
+- Pass a theory containing the client declaration. To get `SOME`, it must also contain the export.
+  The two can arrive in either order or via separate imports. The dispatcher compiles once when
+  they meet on an import path. Lookup and invocation do not compile ML.
+
+An older theory being searched may lack the client declaration. For a function exported by a Pure
+patch before the library loads, resolve it in the library and use it on the older theory's facts.
+For example, after `My_Search` in the same ML block:
+
+```sml
+val accept = the_default (K true) (My_Search.get_accept (Context.the_global_context ()));
+```
+
+Here `\<^theory>` would give the snapshot **before** the block. If the provider can arrive later,
+look up the function at use time outside the loop, as in `select`, rather than caching `NONE`.
+
+## 5. Where the details are
 
 - The patch tool's `RELEASE.md`: the reason and corner cases of each checklist point; the formats of
   the package directory's files; the batch release workflow's inputs, jobs and recovery.
