@@ -116,7 +116,8 @@ range changes is not touched, and on a fully applied tree nothing moves and `--d
 Prints, under `-v`, the same first line as `status` and the `features.d` root, then `These files
 changed:` and each move as `  <path>  level a (<feature>) -> level b (<feature>)`; `--dry-run` prints
 the moves under `These files would change:`. Then, if anything moved, `Isabelle
-sources under <tree> changed (applied: …)` and, if a file under `src/` changed, the heap hint. Last,
+sources under <tree> changed (applied: …)`; if a heap source changed (a file under `src/` other than
+a `.scala` file), the heap hint; if a `.scala` file changed, the Scala hint. Last,
 for every CONFLICT feature up to F (without `--feature`, every one), the `status` sentence ``Feature
 `<name>` cannot be applied: …`` followed by `Run isabelle-patch-control status for what to do.`;
 under `-v` each of its CONFLICT files follows with git's complaints (without git's warnings). Those
@@ -133,8 +134,9 @@ Takes away from every file the features asked for: every feature (back to the pr
 with F, F and every feature above it; a feature neither below nor above F stays applied. CONFLICT files
 cannot be moved; everything else is. Prints `Isabelle sources under <tree> changed (undone: …)`, listing
 the features it fully reversed (not a CONFLICT feature, even when some of its other files moved),
-and, when the whole tree is back at the pristine sources, the line about deleting `heaps/` so that
-the shipped heaps are used again. Last, for every CONFLICT feature from F up, ``Feature `<name>`
+and, when it moved a heap source and every heap source is back at the original, the line about
+deleting `heaps/` so that the shipped heaps are used again; if a `.scala` file moved, the Scala hint.
+Last, for every CONFLICT feature from F up, ``Feature `<name>`
 cannot be undone: …`` and the same `status` hint as `apply` (git's complaints under `-v`), exit 1.
 Its CONFLICT files are those in the way: touched by F or by a feature above it (without
 `--feature`, every CONFLICT file); a CONFLICT file that only features below F touch is left alone,
@@ -218,9 +220,12 @@ print, other than refusals and the lines `-v` and `--dry-run` print about each p
 in `isabelle_patch_control/hooks/`); develop.md says how they are written. The refusals (an unknown name, a patch file git cannot read, a tree with a `.git`,
 ...) are written next to their checks, and a hook frame quotes them. The ones met most often:
 
-- the heap hint after `src/` changed: `Isabelle sources under <tree> changed (applied: …).` followed
-  by two lines on rebuilding heaps, or `(undone: …)` with the line about `heaps/` when the tree
-  is back at the pristine sources;
+- the heap hint after a heap source changed: `Isabelle sources under <tree> changed (applied: …).`
+  followed by two lines on rebuilding heaps, or `(undone: …)` with the line about `heaps/` when the
+  heap sources are back at the original;
+- the Scala hint after a `.scala` file changed: two lines saying that the next `isabelle` command
+  compiles Isabelle's Scala code anew, which fails for anyone who cannot write the tree, and that
+  `isabelle scala_build` does it now (in pre-unlink, under "If you are removing <feature>:");
 - `<package> <version> needs <package> <version>, which is not installed. Install matching versions
   of these packages.` (or `, but <package> <version> is installed.`);
 - `<tree> is not the Isabelle build the feature packages were made for: they need the unmodified

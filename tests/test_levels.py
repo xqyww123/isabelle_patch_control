@@ -57,9 +57,9 @@ def test_unapply_everything(applied):
     toy, t = applied
     r = tool(t, toy.features_d, "unapply")
     assert r.code == 0
-    assert r.out == texts.changed(t, undone=["f1", "f2", "f3"]) + "\n" + texts.BACK_AT_BOTTOM + "\n"
+    assert r.out == texts.changed(t, undone=["f1", "f2", "f3"]) + "\n" + texts.HEAP_SOURCES_BACK + "\n"
     assert r.out == (f"Isabelle sources under {t} changed (undone: f1, f2, f3).\n"
-                     "The sources are back to the original: you may delete heaps/ in this environment's Isabelle user directory "
+                     "The sources of the heaps are back to the original: you may delete heaps/ in this environment's Isabelle user directory "
                      "(isabelle getenv -b ISABELLE_HOME_USER); Isabelle then uses the original heaps again instead of rebuilding "
                      "them on first use (several minutes).\n")
     same_tree(t, toy.expected(None))
@@ -297,6 +297,38 @@ def test_heap_hint_only_when_src_changed(applied):
     (t / "etc" / "options").write_bytes(toy.expected(None)["etc/options"][0])
     r = tool(t, toy.features_d, "apply")
     assert r.code == 0 and r.out == texts.changed(t, applied=["f1"]) + "\n"
+
+
+def scala_chain(toy):
+    """s1 changes only a Scala source; s2 an ML and a Scala source."""
+    toy.feature("s1", lambda: toy.write("src/Pure/System/bash.scala", "s1\n"))
+    toy.feature("s2", lambda: (toy.edit("src/Pure/a.ML", lambda s: s + "s2\n"),
+                               toy.write("src/Pure/System/bash.scala", "s2\n")))
+    return toy.tree()
+
+
+def test_scala_hint_and_no_heap_hint_for_scala_sources(toy):
+    t = scala_chain(toy)
+    r = tool(t, toy.features_d, "apply", "--feature", "s1")
+    assert r.code == 0 and r.out == texts.changed(t, applied=["s1"]) + "\n" + texts.scala_paragraph(t) + "\n"
+    r = tool(t, toy.features_d, "apply")
+    assert r.code == 0 and r.out == "\n".join(
+        [texts.changed(t, applied=["s2"]), texts.HEAP_PARAGRAPH, texts.scala_paragraph(t)]) + "\n"
+    r = tool(t, toy.features_d, "unapply")
+    assert r.code == 0 and r.out == "\n".join(
+        [texts.changed(t, undone=["s1", "s2"]), texts.HEAP_SOURCES_BACK, texts.scala_paragraph(t)]) + "\n"
+    assert tool(t, toy.features_d, "apply", "--dry-run").out.count("isabelle scala_build") == 0
+
+
+def test_heaps_line_when_the_heap_sources_are_back_not_the_whole_tree(toy):
+    toy.feature("s1", lambda: toy.write("src/Pure/System/bash.scala", "s1\n"))
+    toy.feature("m2", lambda: toy.edit("src/Pure/a.ML", lambda s: s + "m2\n"))
+    t = toy.tree()
+    assert tool(t, toy.features_d, "apply").code == 0
+    r = tool(t, toy.features_d, "unapply", "--feature", "m2")              # s1 stays applied
+    assert r.code == 0 and r.out == texts.changed(t, undone=["m2"]) + "\n" + texts.HEAP_SOURCES_BACK + "\n"
+    r = tool(t, toy.features_d, "unapply")                                 # back at the original: no heap source moved
+    assert r.code == 0 and r.out == texts.changed(t, undone=["s1"]) + "\n" + texts.scala_paragraph(t) + "\n"
 
 
 # --- multi-level files are CONFLICT (decision 6)

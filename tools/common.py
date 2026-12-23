@@ -60,12 +60,6 @@ def block_header(block: bytes) -> tuple[str, str, str]:
     return path, index[1].decode(), index[2].decode()
 
 
-def changes_src(patches: list[Path]) -> bool:
-    """Whether some patch file's target lies under src/: then installing it makes the tool print its
-    heap paragraph (api.ApplyResult.src_changed, stated here on the test side)."""
-    return any(block_path(p.read_bytes()).startswith("src/") for p in patches)
-
-
 def ships_component(index: dict, files) -> bool:
     """Whether a package (its info/index.json, the paths of its payload) ships an Isabelle component:
     files under share/<name>/."""

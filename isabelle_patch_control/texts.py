@@ -147,26 +147,42 @@ HEAP_PARAGRAPH = (
     "Isabelle rebuilds its heaps from the changed sources on first use (HOL takes several minutes).\n"
     "To do it now, run: isabelle build -b HOL")
 
+SCALA_BUILD_NOW = "To do it now, run: isabelle scala_build"
+
+
+def scala_paragraph(tree: Path) -> str:
+    return ("Isabelle compiles its Scala code anew with the next isabelle command (about a minute); until that is done, "
+            f"isabelle commands fail for anyone who cannot write to {tree}.\n"
+            f"{SCALA_BUILD_NOW}")
+
 ORIGINAL_HEAPS = ("you may delete heaps/ in this environment's Isabelle user directory (isabelle getenv -b ISABELLE_HOME_USER); "
                   "Isabelle then uses the original heaps again instead of rebuilding them on first use (several minutes).")
 
-BACK_AT_BOTTOM = f"The sources are back to the original: {ORIGINAL_HEAPS}"
+HEAP_SOURCES_BACK = f"The sources of the heaps are back to the original: {ORIGINAL_HEAPS}"
 
 
 # --- pre-unlink: success (§4, decision 9's removal/replacement rule)
 
-def undone_at_bottom(feature: str, tree: Path) -> str:
+def _if_removing(feature: str, tree: Path, heaps: bool, scala: bool) -> str:
+    """The removal branch: the heaps line when the heap sources are back at the original, the Scala
+    paragraph when a Scala source moved."""
+    return "".join(f"\nIf you are removing {feature}: {p}" for p in
+                   [ORIGINAL_HEAPS] * heaps + [scala_paragraph(tree)] * scala)
+
+
+def undone_at_bottom(feature: str, tree: Path, *, heaps: bool, scala: bool) -> str:
     return (f"{feature} was undone; Isabelle sources under {tree} are back to the original.\n"
-            f"{UPDATE_LINE}\n"
-            f"If you are removing {feature}: {ORIGINAL_HEAPS}")
+            f"{UPDATE_LINE}"
+            f"{_if_removing(feature, tree, heaps, scala)}")
 
 
-def undone(feature: str, tree: Path, features) -> str:
+def undone(feature: str, tree: Path, features, *, heaps: bool, scala: bool) -> str:
     """`features`: every feature this run undid, the removed one and those above it."""
     with_it = [f for f in features if f != feature]
     return (f"{feature} was undone in the Isabelle sources under {tree}"
             f"{f', and with it {_and(with_it)}' if with_it else ''}.\n"
-            f"{UPDATE_LINE}")
+            f"{UPDATE_LINE}"
+            f"{_if_removing(feature, tree, heaps, scala)}")
 
 
 # --- the installed packages do not fit together (§4)

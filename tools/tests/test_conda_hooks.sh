@@ -76,7 +76,8 @@ hold_lock() {  # hold_lock <env> <seconds>: another isabelle-patch-control holdi
 }
 paragraph_rule() {  # paragraph_rule [<file>]: decision 9's removal/replacement rule in conda's output
   # (default $OUT): a `conda remove` step only under "If you are removing", in every hook text,
-  # the tool's and the `||` fallbacks' alike
+  # the tool's and the `||` fallbacks' alike; one message labels the removal of one feature only
+  # (the label may repeat: the heaps line and the Scala paragraph each carry it)
   python3 -I - "${1:-$OUT}" <<'PY'
 import re, sys
 text = open(sys.argv[1]).read()
@@ -84,8 +85,8 @@ before, *messages = re.split(r"isabelle-patch-control(?:: | could not run| is no
 if "If you are removing" in before or "conda remove" in before:
     sys.exit(f"removal text before the first message: {before[-300:]!r}")
 for m in messages:
-    if m.count("If you are removing") > 1:
-        sys.exit(f"two removal labels in one message: {m[:300]!r}")
+    if len(set(re.findall(r"If you are removing ([^:,]+)", m))) > 1:
+        sys.exit(f"removal labels for two features in one message: {m[:300]!r}")
     if "conda remove" in m.split("If you are removing", 1)[0]:
         sys.exit(f"a conda remove step outside the removal branch: {m[:300]!r}")
 PY
@@ -364,6 +365,10 @@ scenarios=("$@"); [ ${#scenarios[@]} -gt 0 ] || scenarios=("${ALL[@]}")
 OUT="$W/out/rule-control.txt"
 echo "isabelle-patch-control could not run, so t_x may still be applied. Run conda remove isabelle-t-x now. If you are removing t_x, run conda remove isabelle-t-x." > "$OUT"
 check "the removal rule refuses a conda remove step outside its branch" refuses paragraph_rule
+echo "isabelle-patch-control: t_x was undone. If you are removing t_x: a. If you are removing t_x: b." > "$OUT"
+check "the removal rule accepts one feature's label twice" paragraph_rule
+echo "isabelle-patch-control: t_x was undone. If you are removing t_x: a. If you are removing t_y: b." > "$OUT"
+check "the removal rule refuses two features' labels in one message" refuses paragraph_rule
 for s in "${scenarios[@]}"; do "$s"; done
 echo "--- $pass passed, $fail wrong (work directory: $W)"
 for f in "${failed[@]}"; do echo "  wrong: $f"; done

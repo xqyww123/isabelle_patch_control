@@ -215,12 +215,14 @@ def report_moves(res: api.Moves, root: Path | None, *, verbose: bool, quiet: boo
     if res.moves and not res.dry_run and root is not None:
         if res.applied:                                      # never a CONFLICT feature: apply stops below it
             print(texts.changed(tree, applied=res.applied))
-            if res.src_changed:
+            if res.heaps_changed:
                 print(texts.HEAP_PARAGRAPH)
         if undone := [n for n in res.reversed if n not in {st.installed[s.number - 1].name for s in stuck}]:
             print(texts.changed(tree, undone=undone))
-            if res.at_bottom:
-                print(texts.BACK_AT_BOTTOM)
+            if res.heap_sources_back:
+                print(texts.HEAP_SOURCES_BACK)
+        if res.scala_changed:
+            print(texts.scala_paragraph(tree))
     phrase = texts.IS_CONFLICT if res.up else texts.CANNOT_UNDO
     for s in stuck:                                          # last: what the user acts on
         name = st.installed[s.number - 1].name

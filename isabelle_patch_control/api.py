@@ -79,9 +79,21 @@ class Moves:
     def reversed(self) -> list[str]:
         return self._crossed(up=False)
 
+    def _moved(self, which) -> bool:
+        return not self.dry_run and any(which(m.levels.target) for m in self.moves)
+
     @property
-    def src_changed(self) -> bool:
-        return not self.dry_run and any(m.levels.target.startswith("src/") for m in self.moves)
+    def heaps_changed(self) -> bool:
+        return self._moved(heap_source)
+
+    @property
+    def scala_changed(self) -> bool:
+        return self._moved(scala_source)
+
+    @property
+    def heap_sources_back(self) -> bool:
+        """This run moved a heap source, and every heap source is at the original now."""
+        return self.heaps_changed and all(self.level_after(t) == frozenset() for t in self.before.levels if heap_source(t))
 
     @property
     def at_bottom(self) -> bool:
@@ -90,6 +102,16 @@ class Moves:
     @property
     def exit_code(self) -> int:
         return 1 if self.conflicts else 0
+
+
+def scala_source(target: str) -> bool:
+    """Isabelle compiles these into its jars, inside the tree."""
+    return target.endswith(".scala")
+
+
+def heap_source(target: str) -> bool:
+    """Heaps are built from these."""
+    return target.startswith("src/") and not scala_source(target)
 
 
 # --- the shared path

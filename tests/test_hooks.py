@@ -243,10 +243,10 @@ def test_messages_file_is_ascii_whatever_the_prefix(chain3, tmp_path):
 def test_pre_unlink_reverses_and_reports(prefix):
     prefix.hook("post-link")
     text = prefix.hook("pre-unlink", "f3")
-    assert text == said(texts.undone("f3", prefix.tree, ["f3"]))
+    assert text == said(texts.undone("f3", prefix.tree, ["f3"], heaps=False, scala=False))
     assert text.splitlines()[1] == texts.UPDATE_LINE
     text = prefix.hook("pre-unlink", "f1")                                  # f1 and f2 go: back at the bottom
-    assert text == said(texts.undone_at_bottom("f1", prefix.tree))
+    assert text == said(texts.undone_at_bottom("f1", prefix.tree, heaps=True, scala=False))
     assert "you may delete heaps/" in text
     assert prefix.hook("pre-unlink", "f1") == ""                             # nothing left to reverse
     assert snapshot(prefix.tree).keys() == prefix.toy.expected(None).keys()
@@ -257,6 +257,21 @@ def test_pre_unlink_names_the_features_undone_with_it(prefix):
     assert prefix.hook("pre-unlink", "f2") == (
         f"isabelle-patch-control: f2 was undone in the Isabelle sources under {prefix.tree}, and with it f3.\n"
         "If you are updating or reinstalling, for example conda install --update-all: when it finishes, run isabelle-patch-control status.\n")
+
+
+def test_hooks_tell_to_compile_scala_after_a_scala_source_moved(toy, tmp_path):
+    toy.feature("s1", lambda: toy.write("src/Pure/System/bash.scala", "s1\n"))
+    toy.feature("s2", lambda: toy.edit("src/Pure/a.ML", lambda s: s + "s2\n"))
+    p = Prefix(toy, tmp_path / "env")
+    assert p.hook("post-link") == said("\n".join(
+        [texts.changed(p.tree, applied=["s1", "s2"]), texts.HEAP_PARAGRAPH, texts.scala_paragraph(p.tree)]))
+    assert p.hook("pre-unlink", "s2") == said(texts.undone("s2", p.tree, ["s2"], heaps=True, scala=False))   # s1 changes no heap source
+    text = p.hook("pre-unlink", "s1")
+    assert text == said(texts.undone_at_bottom("s1", p.tree, heaps=False, scala=True))
+    assert text.endswith(
+        "If you are removing s1: Isabelle compiles its Scala code anew with the next isabelle command (about a minute); "
+        f"until that is done, isabelle commands fail for anyone who cannot write to {p.tree}.\n"
+        "To do it now, run: isabelle scala_build\n")
 
 
 def test_pre_unlink_never_applies(prefix):

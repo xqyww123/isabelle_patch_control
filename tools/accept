@@ -17,7 +17,8 @@ the package cache: (f1) replaces a file that only it changes, (f2) occupies a pa
 scenario can run.
 
   (a) isabelle and the top: all applied, one applied line, the heap paragraph once when a patch
-      changes a file under src/ (else never), no hook failure text, every component of the environment
+      changes a heap source (under src/, not .scala), the Scala paragraph once when a patch changes a
+      .scala file (each never otherwise), no hook failure text, every component of the environment
       registered, the tool runs its own environment's git (win-64: with core.longpaths in effect),
       conda hard-linked the tree from the package cache, the environment is of --subdir, the byte
       check (tools/check-bytes).
@@ -66,8 +67,8 @@ from pathlib import Path
 TOOLS = Path(__file__).resolve().parent
 sys.path.insert(0, str(TOOLS.parent))
 sys.path.insert(0, str(TOOLS))
-from common import build_string_prefix, changes_src, pinned_build, ships_component  # noqa: E402
-from isabelle_patch_control import engine, texts  # noqa: E402
+from common import block_path, build_string_prefix, pinned_build, ships_component  # noqa: E402
+from isabelle_patch_control import api, engine, texts  # noqa: E402
 from isabelle_patch_control.cli import read_status  # noqa: E402
 from isabelle_patch_control.features import FeatureDir, below as below_of, provenance_fields  # noqa: E402
 from isabelle_patch_control.names import feature_name, package_name  # noqa: E402
@@ -244,8 +245,11 @@ def scenario_a(leg: Leg, a) -> tuple[Path | None, list[tuple[str, Path]]]:
     names = [f for f, _ in features]
     leg.check("(a) one applied line naming the features in the environment's order", leg.times(f"changed (applied: {', '.join(names)})") == 1
               and leg.times("changed (applied:") == 1)
-    heaps = int(changes_src([p for _, d in features for p in (d / FD).glob("*/*.patch")]))
+    targets = [block_path(p.read_bytes()) for _, d in features for p in (d / FD).glob("*/*.patch")]
+    heaps = int(any(api.heap_source(t) for t in targets))
+    scala = int(any(api.scala_source(t) for t in targets))
     leg.check(f"(a) {'one heap paragraph' if heaps else 'no heap paragraph'}", leg.times(texts.HEAP_PARAGRAPH) == heaps)
+    leg.check(f"(a) {'one Scala paragraph' if scala else 'no Scala paragraph'}", leg.times(texts.SCALA_BUILD_NOW) == scala)
     leg.check("(a) no hook failure text", leg.times("the hook could not run") == 0 and leg.times("could not run, so") == 0)
     leg.check("(a) status: every feature applied, exit 0", leg.all_applied(e))
     for component in leg.components(e):

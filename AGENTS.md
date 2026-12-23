@@ -114,6 +114,9 @@ check the files, so it cannot report changes that a removal left behind; see the
 - After a feature is applied or reversed, Isabelle rebuilds the heaps that were not built from
   exactly these sources on first use (HOL takes several minutes); `isabelle build -b HOL` does it
   right away.
+- After a feature that changes Scala sources is applied or reversed, Isabelle recompiles its Scala
+  code on first use, which fails for users who cannot write `<prefix>/isa`; `isabelle scala_build`
+  does it right away.
 - Both `-c` arguments can be left out only when both channels are in the global `.condarc`; a
   `.condarc` inside the environment does not apply to `conda ... -n`.
 

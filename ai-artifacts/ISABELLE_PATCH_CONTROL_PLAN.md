@@ -845,6 +845,26 @@
         tool names it"（校读时被不声不响地扩成了 file，MLML 里有 31 个文件提到这棵树，大多是计划与记录，条件永远满足不了）；事实 2 与代价 3 写实：
         `~/ci-work` 下未改的拷贝在干净 shell 里也打印 `~/.isabelle/Isabelle2025-2`，所以第 4 步的检查会留下它，但那里的脚本都用假 HOME 跑——本机第 4 步
         的命令可以一并点名这个目录；设计稿第 2、5、6 节三句与 D2 及 3.2 那句对齐。设计稿成 draft 4（accepted），SKILL 改一处。
+        已提交 786e95e（SKILL 3.10、设计稿新文件、本计划），未推。
+      - **撤下 Isabelle2025-2，本机**（2026-11-15，用户对三问答"1. 好 2. 按你建议来 3. 批准"：1 我替四个仓库提交推送暂存的 2026 登记；2 dot_syntax
+        由它的会话自己推，推之前 dot_syntax 不撤；3 七个仓库的撤线提交与推送批准）。已做：四个登记提交推送（local_datatype 10d88f2、localized_record
+        5a26f16、local_type_abbrev bc1c75c、qiyuan_dev_patches 1f97265，按路径，消息照 light_locale 的 b198515）；通知了可能用 2025-2 树的会话
+        （locale、Pure 加"局部类型缩写"、record、TAT record、datatype、git 2026、Inductive、concept recrod、unary concept、Sledgehammer trigger；回复的
+        datatype、concept recrod、record 都不需要这些树，提醒按路径提交、别动它们未提交的文件）；无进程在用这些树；第 1 步检查六个仓库全过；第 2 步
+        六个提交（isabelle-base-features 1950c0f、light_locale c7d98b2、local_datatype 4808512、localized_record 149e9cc、local_type_abbrev e2490f2、
+        qiyuan_dev_patches f93f9a1），各自只含 `.gitmodules` 与 2025-2 的树，别人未提交的文件数前后不变（light_locale 195 等），已推；第 3 步：
+        `git rm -f` 已删树目录，git 数据与 heap 照列出的字面路径删（用户先拒了用变量拼路径的那条命令、再说"继续"，于是改成逐条写死路径），
+        `.git/config` 各节删除；空间约多出 3 GB（另有树目录约 1.5 GB）。中途一次失败：在 zsh 里用了 bash 的 `mapfile`，路径为空，`git rm` 报错退出、
+        什么都没改，改用 bash 重跑。**还剩**：dot_syntax（等它的会话推 b8f3070 与 aee6b85，它说推了会告诉我；之后照同样做第 1-3 步，撤线提交与推送
+        用户已批）；第 4 步（共享树 `contrib/Isabelle2025-2` 与 `~/.isabelle/Isabelle2025-2`）等用户对本机下令；别的机器（cslh19 没有 feature 树；
+        MBZUAI 集群不明）；MLML 子模块指针不动。
+        dot_syntax 会话（2026-11-15）：用户在它那边定"先提交、起代码评审、评审过后再考虑推送"，要几个小时；推之前可能还有新提交叠在 aee6b85 上；
+        origin/main 有了它们它会通知我（uds:/run/user/1002/cc-socks/533698.sock），之前别碰 contrib/dot_syntax。它的两个 ai-artifacts 计划文件未提交、
+        不在推送里——撤线提交照样只含 `git rm` 暂存的东西。
+        【2026-11-16 dot_syntax 已撤】它的会话推了 30f098e..ee4fe14（含 b8f3070、aee6b85、f6886b3、ee4fe14，Isabelle2026 的基改成 global_form）。第 1 步
+        检查过、无进程在用；第 2 步 29d2bd8（只含 `.gitmodules` 与两棵 2025-2 的树，它的 9 个未提交文件不动）已推；第 3 步删 git 数据与 config 两节
+        （无 heap，树目录已被 `git rm` 删）。本机已没有任何 feature 仓库登记 Isabelle2025-2。剩第 4 步（共享树与 `~/.isabelle/Isabelle2025-2`，等用户对本机
+        下令）、别的机器、补丁工具 4b3347c 与 786e95e 未推。
       - **补丁工具 macOS 改动已提交推送**（用户在本会话："补丁工具 macOS 改动请提交并推送"，2026-11-11）：提交 3d3b4e7（accept.yml、
         release-features.yml、tests.yml、RELEASE.md、SKILL——SKILL 实际在补丁工具仓库里，MLML 的 .claude/skills/isabelle-patch-feature 是指向它的链接），
         按路径提交，第二步的改动未混入；已推 origin，已告诉 net printing 提交哈希；tests.yml 运行 42956028751 全绿（accept 只剩三条腿）。其他四个仓库
@@ -891,6 +911,18 @@
       团队查出冒烟的第二个毛病：它数的 heap 提示原文 "The heaps shipped with the isabelle package" 自 a13cab3 起工具已不再打印（`release-features.yml:446`），
       即使渠道上有那个包冒烟也会失败。已发布的 2026.0.1 照原样留着，由 2026.0.2 取代。【11-04 修订：用户定"分两步"（第 46 条），第 2 版等的是第一步——发布流程
       那一块——进 main，不等工具核心的多依赖。】
+48. **只改 Scala 源文件的 feature：不再说重建 heap，改说 `isabelle scala_build`**（2026-12-23；会话 process killer 受用户之命改本工具，
+    来历是 `contrib/isabelle-base-features/ai-artifacts/BASH_PROCESS_LEAK_PLAN.md` §7 D4，第一个这样的 feature 是 `bash_process_kill_on_close`）。
+    - Isabelle 的 Scala 编译进树里的 `lib/classes/isabelle.jar`；jar 过期时下一个 Scala 命令先重编（实测 30–100 s），不能写树的人在编完后报
+      `*** I/O error: <树>/lib/classes/isabelle.jar`、exit 2；heap 的 digest 不含 Scala 源文件。
+    - 三个 Opus reader 校读文案后提出的四个行为问题由 Fable 裁定，用户准写入（"Fable 的四条裁定可以写进两份方案"）：
+      Q1 heaps/ 那行（命令行 `unapply` 的一行与 pre-unlink 的 "If you are removing …" 一行）改为这次动了 heap 源文件、且动完 heap 源文件全回原版时才写，
+      不再看整棵树；命令行那句开头改为 "The sources of the heaps are back to the original:"。
+      Q2 `.scala` 后缀即 Scala 源文件（不限 `src/`），`src/` 下其余文件是 heap 源文件；不读 `etc/build.props`。
+      Q3 新版不再改 Scala 文件的更新：不处理，由那一版的发布说明叫人跑 `isabelle scala_build`。
+      Q4 属 Isabelle-MCP，不在本工具。
+    - 文案（§4）用户交本会话自决（"1 2 4 5 交给你自决"）。`AGENTS.md` 新加的一条用户要求简洁（"补丁工具 AGENTS.md 建议要简洁"），
+      精简版逐字批准（"可以，照精简版定稿"）。
 
 作者 2026-10-24 对用户的更正（第二轮评审 C16、C22 与第三轮 C4 查出）：
 - 作者 2026-10-23 04:46 对用户说"问题 10 后半（内置 feature 出新版）消失了"是错的；该问题以问题 3 重新提出，由第 22 条解决。
@@ -1908,7 +1940,7 @@ sources"对任意目录不成立，代码评审一轮 C23——只在 `-v` 下�
 同目标、头部行以 CR 结尾、feature 碰 `etc/ISABELLE_ID`——第 37 条后不查。）
 下文凡出现 `conda install`/`conda update`，都带 `-c https://conda.qiyuan.me -c conda-forge`（决定 14），这里为短省略为 `conda install -c …`。
 
-heap 提示（`apply`/`unapply` 真的改了 `src/` 下文件后打印；钩子写进 `.messages.txt`，写进去时第一行带 `isabelle-patch-control: ` 前缀——决定 9
+heap 提示（`apply`/`unapply` 真的改了 heap 源文件后打印——`src/` 下除 `.scala` 以外的文件，第 48 条；钩子写进 `.messages.txt`，写进去时第一行带 `isabelle-patch-control: ` 前缀——决定 9
 文案的写法；下文凡"钩子写"的文案都这样，本节只写正文）。post-link 与命令行 `apply` 写整段：
 ```
 Isabelle sources under $PREFIX/isa changed (applied: light_locale).
@@ -1916,8 +1948,9 @@ Isabelle rebuilds its heaps from the changed sources on first use (HOL takes sev
 To do it now, run: isabelle build -b HOL
 ```
 （第 41 条校读后缩短：原来是一句约 300 字符、三行硬换行，还带 heap 放在哪的细节。）命令行 `unapply` 只写第一行（`(undone: light_locale)`，
-第 41 条校读后与 "cannot be undone"、pre-unlink 的 "was undone" 统一成一个词）；若反打后树回到链底，另加一行
-`The sources are back to the original: you may delete heaps/ in this environment's Isabelle user directory (isabelle getenv -b
+第 41 条校读后与 "cannot be undone"、pre-unlink 的 "was undone" 统一成一个词）；若这次动了 heap 源文件、动完 heap 源文件全回原版
+（第 48 条 Q1；原来是"树回到链底"），另加一行
+`The sources of the heaps are back to the original: you may delete heaps/ in this environment's Isabelle user directory (isabelle getenv -b
 ISABELLE_HOME_USER); Isabelle then uses the original heaps again instead of rebuilding them on first use (several minutes).`
 （用户目录里的 heap 先被找到，`store.scala:334-336,488-492`，所以不删时它们要重建；冒号后的半句与下面 pre-unlink 的那半句是同一个常量
 `texts.ORIGINAL_HEAPS`——原来两处说法不同，命令行那句还让人以为不删也能直接用重建好的。）
@@ -1929,6 +1962,16 @@ If you are removing light_locale: you may delete heaps/ in this environment's Is
 ```
 树没回到链底时第一行是 "light_locale was undone in the Isabelle sources under $PREFIX/isa, and with it local_type_abbrev."（上面没有一起反打的
 feature 时没有 "and with it" 那半句；原来是 "…was undone; … changed (reversed: …)"，一行说两遍），加第二行。
+两种情形的 heaps/ 那行都只在命令行那行的条件下写（第 48 条 Q1），所以树没回到链底时也可能有它。
+
+Scala 提示（第 48 条）：这次动了 `.scala` 文件时，`apply`/`unapply`/post-link 在上面各行之后写（`$PREFIX/isa` 换成树的实际路径）：
+```
+Isabelle compiles its Scala code anew with the next isabelle command (about a minute); until that is done, isabelle commands fail for anyone who cannot write to $PREFIX/isa.
+To do it now, run: isabelle scala_build
+```
+pre-unlink 把这两行放在卸载那一支，第一行前加 "If you are removing light_locale: "，接在 heaps/ 那行之后；更新时 post-link 若又动了 `.scala` 会再写一遍。
+（三个 Opus reader 校读后定：原稿 "which only someone who can write this tree can do" 对刚写过树的读者没有用，要写的是别人会怎样；"this tree"
+在文案里没有出处，改为路径；"from the changed sources" 接在 "back to the original" 后读着矛盾，改为 "anew"。）
 
 链接不上：`isabelle-light-locale 2025.2.1 needs isabelle-future-assign-interrupt 2025.2.1, which is not installed. Install matching versions
 of these packages.`（装着别的版本时 "…, but isabelle-future-assign-interrupt 2025.2.2 is installed. …"；第 41 条校读后去掉了 features.d 目录与 release tag

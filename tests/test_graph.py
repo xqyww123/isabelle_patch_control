@@ -133,7 +133,7 @@ def test_pre_unlink_leaves_an_unrelated_feature_applied(graph, tmp_path):
     prefix = Prefix(graph, tmp_path / "env")
     prefix.hook("post-link")
     text = prefix.hook("pre-unlink", "g1")
-    assert text == said(texts.undone("g1", prefix.tree, ["g1", "g3"]))
+    assert text == said(texts.undone("g1", prefix.tree, ["g1", "g3"], heaps=False, scala=False))
     assert states(graph, prefix.tree, prefix.features_d) == {"g1": "not-applied", "g2": "applied", "g3": "not-applied"}
 
 

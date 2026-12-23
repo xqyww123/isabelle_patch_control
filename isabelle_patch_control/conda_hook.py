@@ -50,7 +50,8 @@ def post_link(prefix: Path, pkg_name: str | None) -> list[str]:
         return [texts.post_link_failed(str(e))]
     out = []
     if res.moves:
-        out.append(texts.changed(tree, applied=res.applied) + (f"\n{texts.HEAP_PARAGRAPH}" if res.src_changed else ""))
+        out.append("\n".join([texts.changed(tree, applied=res.applied)]
+                             + [texts.HEAP_PARAGRAPH] * res.heaps_changed + [texts.scala_paragraph(tree)] * res.scala_changed))
     if res.conflicts:
         s = next(s for s in res.before.features if s.state == model.CONFLICT)   # the lowest feature stopped by a CONFLICT
         feature = res.before.installed[s.number - 1].name
@@ -94,7 +95,9 @@ def pre_unlink(prefix: Path, feature: str) -> str:
     if left:
         return left
     if res.moves:
-        return texts.undone_at_bottom(feature, tree) if res.at_bottom else texts.undone(feature, tree, res.reversed)
+        lines = dict(heaps=res.heap_sources_back, scala=res.scala_changed)
+        return (texts.undone_at_bottom(feature, tree, **lines) if res.at_bottom
+                else texts.undone(feature, tree, res.reversed, **lines))
     return ""
 
 
