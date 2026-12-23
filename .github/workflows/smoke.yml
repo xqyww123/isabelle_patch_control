@@ -58,6 +58,7 @@ jobs:
       - uses: conda-incubator/setup-miniconda@v3
         with:
           miniforge-version: latest      # conda-forge only: no defaults channel, no Terms of Service prompt
+          conda-solver: ""               # conda's default solver, as a new user gets it (the action's default is libmamba)
           auto-activate-base: true
           activate-environment: ""
       - name: "The channel"

@@ -7,6 +7,7 @@
 # Usage: test_conda_hooks.sh [<scratch dir>] [<scenario>...]
 #   RATTLER_BUILD  the rattler-build binary (default: rattler-build on PATH)
 #   CONDA_EXE      the conda binary (default: conda on PATH)
+#   CONDA_SOLVER   conda's own variable; unset, conda's default solver runs
 #   HOOKS_TEST_CACHE  a directory kept between runs for conda's and rattler-build's downloads
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd); root=$(cd "$here/../.." && pwd); tools="$root/tools"
@@ -17,6 +18,7 @@ cache=${HOOKS_TEST_CACHE:-$W/cache}; mkdir -p "$cache"
 export HOME="$W/home" CONDARC="$W/condarc" CONDA_PKGS_DIRS="$cache/pkgs" RATTLER_CACHE_DIR="$cache/rattler" \
   CONDA_CHANNEL_PRIORITY=strict CONDA_ALWAYS_YES=true CONDA_NOTIFY_OUTDATED_CONDA=false
 mkdir -p "$HOME"; : > "$CONDARC"
+"$CONDA" --version; "$CONDA" config --show solver
 CH="$W/channel"; BAD="$W/channel-broken"; NORE="$W/channel-norelease"; R=Isabelle2025-2
 CHANNELS=(--override-channels -c "file://$CH" -c conda-forge)
 BROKEN=(--override-channels -c "file://$BAD" -c "file://$CH" -c conda-forge)   # strict priority: its tool wins
@@ -201,7 +203,7 @@ s_rebuild() {
   c update -p "$E" "${NORELEASE[@]}" --all
   check "no re-release: update --all keeps isabelle build 1" installed "$E" isabelle-2025.2-1
   c install -p "$E" "${NORELEASE[@]}" "isabelle=2025.2=2"
-  check "and installing build 2 explicitly is refused by the solver" bash -c "[ $RC != 0 ] && /usr/bin/grep -q LibMambaUnsatisfiableError '$OUT' && compgen -G '$E/conda-meta/isabelle-2025.2-1.json' >/dev/null"
+  check "and installing build 2 explicitly is refused by the solver" bash -c "[ $RC != 0 ] && /usr/bin/grep -q UnsatisfiableError '$OUT' && compgen -G '$E/conda-meta/isabelle-2025.2-1.json' >/dev/null"
   c install -p "$E" "${NORELEASE[@]}" --force-reinstall isabelle
   check "--force-reinstall isabelle re-applies" all_applied "$E"
   check "bytes" chain_bytes "$E" 1 t_one t_two t_three
@@ -266,7 +268,9 @@ s_residue() {
   check "a.ML (changed by t_one and t_two) is listed" /usr/bin/grep -qx '  src/Pure/a.ML' "$OUT"
   check "no Retry later" never "Retry later"
   c install -p "$E" "${CHANNELS[@]}" "isabelle-t-three=2025.2.1"
+  check "the block's install step succeeded" rc0
   c remove -p "$E" "${CHANNELS[@]}" isabelle-t-three
+  check "the block's remove step succeeded" rc0
   check "after the last block's steps the tree is the original" chain_bytes "$E" 1
   check "and features.d is empty" bash -c "[ -z \"\$(ls -A '$E/share/isabelle_patch_control/features.d' 2>/dev/null)\" ]"
 
@@ -322,6 +326,24 @@ s_oldbuild() {
   check "t_two registered by the new post-link" registered "$E" isabelle-t-two
 }
 
+s_oldpython() {
+  echo "--- an isabelle build that requires a bare python: AGENTS.md's repair"
+  fresh oldpython "isabelle=2025.2=0" toy-component || return 0
+  c remove -p "$E" "${CHANNELS[@]}" toy-component          # conda's default solver replaces python here
+  check "removing the component succeeded" rc0
+  c install -p "$E" "${CHANNELS[@]}" "python>=3.12"
+  check "naming python succeeded" rc0
+  c install -p "$E" "${CHANNELS[@]}" toy-component
+  check "installing the component again succeeded" rc0
+  check "still on build 0" installed "$E" isabelle-2025.2-0
+  c remove -p "$E" "${CHANNELS[@]}" toy-component
+  check "removing it again succeeded" rc0
+  check "python still meets the floor after another removal" "$E/bin/python" -c 'import sys; sys.exit(sys.version_info < (3, 12))'
+  c install -p "$E" "${CHANNELS[@]}" isabelle-t-three
+  check "a feature package installs" rc0
+  check "and the chain is applied" all_applied "$E"
+}
+
 s_leftovers() {
   echo "--- conda remove isabelle after a relink; stray files in features.d"
   fresh rmisa "isabelle=2025.2=1" isabelle-t-three || return 0
@@ -359,7 +381,7 @@ s_interrupt() {
   check "t_two no longer registered" bash -c "! /usr/bin/grep -qF share/isabelle-t-two '$(userdir "$E")/etc/components' 2>/dev/null"
 }
 
-ALL=(s_order s_components s_conflict s_rebuild s_prune s_residue s_rule s_tool s_oldbuild s_leftovers s_interrupt)
+ALL=(s_order s_components s_conflict s_rebuild s_prune s_residue s_rule s_tool s_oldbuild s_oldpython s_leftovers s_interrupt)
 scenarios=("$@"); [ ${#scenarios[@]} -gt 0 ] || scenarios=("${ALL[@]}")
 # the removal rule's own positive control: a `conda remove` step outside the removal branch
 OUT="$W/out/rule-control.txt"

@@ -23,7 +23,8 @@ scenario can run.
       conda hard-linked the tree from the package cache, the environment is of --subdir, the byte
       check (tools/check-bytes).
   (b) removing the subject (the user directory stays: isabelle was asked for), then the three
-      pruning shapes; the byte check after each.
+      pruning shapes; the byte check after each.  After (ii), which leaves isabelle alone, the top
+      installs again.
   (c) --force-reinstall isabelle: still all applied, one re-apply record, every component of the environment
       still registered, and --other-component, installed too when given, still registered.
   (d) --clone gives the same state.
@@ -345,6 +346,7 @@ def scenario_b(leg: Leg, a, e_a: Path, features):
                   and leg.times(" was undone") == len(names))
         leg.check("(b, pruning ii) the tool went too", TOOL not in leg.records(e))
         leg.bytes_ok("after pruning (ii)", e, [], packages)
+        leg.check("(b, pruning ii) the top installs again", leg.conda("install", e, a.top) == 0 and leg.all_applied(e))
     e = leg.env("b4", isabelle_at(a, a.isabelle_build), a.top)
     if e:
         packages = [d for _, d in leg.installed(e)]
@@ -595,7 +597,7 @@ def describe() -> str:
     def out(*args: str) -> str:
         return subprocess.run(list(args), capture_output=True, text=True).stdout
     base = {d["name"]: d["version"] for d in json.loads(out(CONDA, "list", "-n", "base", "--json") or "[]")
-            if d["name"] in ("conda", "conda-libmamba-solver", "libmambapy")}
+            if d["name"] in ("conda", "conda-libmamba-solver", "libmambapy", "conda-rattler-solver", "py-rattler")}
     config = json.loads(out(CONDA, "config", "--show", "solver", "channel_priority", "--json") or "{}")
     bash = shutil.which("bash")
     return (f"conda: {base}, solver {config.get('solver')}, channel_priority {config.get('channel_priority')}, "

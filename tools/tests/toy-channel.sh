@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # toy-channel.sh <dir> [<release line>]: the toy channels of the hook-layer test and of the GitHub
 # test workflow (patch tool plan decision 15), built under <dir>.  For Isabelle2025-2 (the default):
-#   channel/            the tool; isabelle builds 0 (another ISABELLE_ID), 1 and 2; the features t_one,
+#   channel/            the tool; isabelle builds 0 (another ISABELLE_ID, a bare python), 1 and 2; the features t_one,
 #                       t_two on t_one, t_three on t_two, t_four on t_one and t_five on t_two and t_four,
 #                       for builds 1 and 2, through the real renderer (t_two with a license); toy-component;
 #                       toy-indirect and toy-slow (the hook-layer test's)
@@ -114,7 +114,9 @@ PY
 # isabelle and isabelle.bat run toy_isabelle.py with the environment's python, which the package
 # depends on (as isabelle-packaging-ci's isabelle package does, plan decision 12 point 2); its post-link only
 # re-runs the post-link of the packages that depend on isabelle directly (plan §0 items 26, 33, 34).
-isabelle_recipe() {  # <build number> <ISABELLE_ID> <output channel>
+# The pristine builds require python with the real package's floor; 2025.2's build 0 requires a bare
+# python, as the builds published before the floor did (the hook-layer test's s_oldpython).
+isabelle_recipe() {  # <build number> <ISABELLE_ID> <output channel> <python requirement>
   local n=$1 id=$2 out=$3 d="$W/recipes/isabelle-$1-$(basename "$3")"
   mkdir -p "$d/files/isa/bin" "$d/files/bin" "$d/files/Scripts"
   cp -a "$W/isa-src/." "$d/files/isa/"
@@ -170,7 +172,7 @@ build:
     content: |
       set -euo pipefail
       cp -a "\$SRC_DIR/isa" "\$SRC_DIR/bin" "\$SRC_DIR/Scripts" "\$PREFIX/"
-requirements: {run: [python]}
+requirements: {run: ["$4"]}
 EOF
   "$RB" build --recipe "$d/recipe.yaml" --output-dir "$out" --no-test > "$d.log" 2>&1 || { tail -20 "$d.log"; exit 1; }
 }
@@ -194,8 +196,8 @@ TOOL_VERSION=$(python3 -I -c "import tomllib,sys; print(tomllib.load(open(sys.ar
 # with the recipe's tests, as the release builds it
 TOOL_VERSION=$TOOL_VERSION TOOL_BUILD_NUMBER=1 "$RB" build --recipe "$root/conda/recipe.yaml" --output-dir "$CH" \
   -c conda-forge > "$W/tool.log" 2>&1 || { tail -30 "$W/tool.log"; exit 1; }
-[ "$R" != Isabelle2025-2 ] || isabelle_recipe 0 5533cd83156e "$CH"
-for b in $BUILDS; do isabelle_recipe "$b" 89701cf1768e "$CH"; done
+[ "$R" != Isabelle2025-2 ] || isabelle_recipe 0 5533cd83156e "$CH" python
+for b in $BUILDS; do isabelle_recipe "$b" 89701cf1768e "$CH" "python >=3.12"; done
 n=0
 for b in $BUILDS; do                               # every feature for each pristine build, build numbers 0, 1, ...
   for f in $FEATS; do

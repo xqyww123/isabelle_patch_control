@@ -3,7 +3,8 @@
 # (Linux at the tool's declared floors, macOS at the latest) and tools/tests/run-all.sh;
 # toy-channel, tools/tests/toy-channel.sh with the release's own rattler-build, two release lines in
 # one channel (Isabelle2025-2, whose batch has two environments, and Isabelle2026, whose only isabelle
-# build, 0, is pristine); hooks, the hook-layer test with real conda; accept and accept-2026,
+# build, 0, is pristine); hooks, the hook-layer test with real conda, once with conda's default solver
+# and once with libmamba, the default before conda 26.10; accept and accept-2026,
 # tools/accept on that channel in each environment of each line's batch on the three legs, through
 # accept.yml, the release's own accept job; smoke, the README's install command of each environment
 # of the Isabelle2025-2 batch through smoke.yml, the release's own smoke job: t_three's command installs
@@ -115,9 +116,13 @@ jobs:
           retention-days: 14
 
   hooks:
-    name: "The hook layer with real conda (tools/tests/test_conda_hooks.sh)"
+    name: "The hook layer with real conda, ${{ matrix.solver }} solver (tools/tests/test_conda_hooks.sh)"
     runs-on: ubuntu-latest
     timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        solver: [default, libmamba]
     defaults:
       run:
         shell: bash -l {0}
@@ -130,14 +135,19 @@ jobs:
           auto-activate-base: true
           activate-environment: ""
       - name: "conda's versions"
-        run: conda list -n base '^(conda|conda-libmamba-solver|libmambapy)$'
+        run: conda list -n base '^(conda|conda-libmamba-solver|libmambapy|conda-rattler-solver|py-rattler)$'
+      # the test's own HOME and CONDARC: setup-miniconda's `solver: libmamba` does not reach it
       - name: "test_conda_hooks.sh (it builds its toy channels with toy-channel.sh)"
-        run: bash tools/tests/test_conda_hooks.sh "$RUNNER_TEMP/hooks"
+        env:
+          SOLVER: ${{ matrix.solver }}
+        run: |
+          [ "$SOLVER" = default ] || export CONDA_SOLVER=$SOLVER      # conda rejects an empty CONDA_SOLVER
+          bash tools/tests/test_conda_hooks.sh "$RUNNER_TEMP/hooks"
       - name: "Keep conda's output of every command"
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: hooks-output
+          name: hooks-output-${{ matrix.solver }}
           path: ${{ runner.temp }}/hooks/out
           if-no-files-found: ignore
           retention-days: 14

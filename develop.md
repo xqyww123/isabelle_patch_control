@@ -121,11 +121,20 @@ RATTLER_BUILD=<rattler-build 0.69.1> CONDA_EXE=<conda> HOOKS_TEST_CACHE=<dir kep
 On GitHub, `.github/workflows/tests.yml` runs all of it on every push to `main` (and weekly):
 `lint` (actionlint over the workflows), `unit` (pytest on Linux at the tool's declared floors,
 python 3.12 and git 2.43, and on macOS at the latest; `run-all.sh` on Linux), `toy-channel`
-(`toy-channel.sh` with the release's rattler-build), `hooks` (`test_conda_hooks.sh`), `accept` and
+(`toy-channel.sh` with the release's rattler-build), `hooks` (`test_conda_hooks.sh`, in two legs:
+conda's default solver and libmamba), `accept` and
 `accept-2026` (`tools/accept --strict` on the toy channel in each environment of each line's batch on
 the five legs, through the release's own `accept.yml`) and `smoke` (the README's install command of
 each environment of the Isabelle2025-2 batch, through the release's own `smoke.yml`; t_three's command
 installs the newer Isabelle2026 line, as users get it, so both lines are smoke-tested).
+
+The solvers: a conda with no `solver` configured runs its default solver, conda-rattler-solver since
+conda 26.10 and libmamba before. `accept`, `smoke` and the release workflow's `roundtrip` and
+`sessions` install as a new user does, with conda's default solver: they pass `conda-solver: ""` to
+setup-miniconda, which otherwise writes `solver: libmamba` into the runner's `.condarc`. That
+setting does not reach `hooks`, whose test has a `HOME` and `CONDARC` of its own: its `default` leg
+runs conda's default solver, its `libmamba` leg sets `CONDA_SOLVER=libmamba`, as a local run can.
+`unit` uses conda only to install its test environment.
 
 `test_conda_hooks.sh` (plan decision 15) runs on the toy channels of `tools/tests/toy-channel.sh`:
 the tool from `conda/recipe.yaml` (with its recipe's tests); a toy `isabelle` package in three
@@ -141,10 +150,14 @@ license); a component package of the
 Isabelle_RPC kind; a package that depends on `isabelle`
 only indirectly; a broken tool in a channel of its own; and a channel without the re-release for
 build 2. Every package is noarch, so `tools/accept` runs on the same channel on all five platforms.
+The pristine builds of the toy `isabelle` require `python >=3.12`, as the real recipe does;
+Isabelle2025-2's build 0 requires a bare `python`, as the builds published before that floor did: a
+removal there lets conda's default solver replace Python with 1.6, and `s_oldpython` runs AGENTS.md's
+repair.
 Every scenario starts from a new environment with a private `HOME`, `CONDARC` and package cache
 and reads conda's own output; the tree's bytes are checked by `tools/check-bytes`. The lock scenarios (`s_residue`,
-`s_rule`) wait for the tool's 60-second lock timeout three times each; the eleven scenarios take
-about half an hour, most of it conda's solving.
+`s_rule`) wait for the tool's 60-second lock timeout three times each; the twelve scenarios take
+about a quarter of an hour, most of it conda's solving.
 
 `tests/conftest.py` builds a toy Isabelle tree and toy features (a chain of three, and features on
 several bases, `tests/test_graph.py`) the way

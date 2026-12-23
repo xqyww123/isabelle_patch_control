@@ -82,6 +82,8 @@ check the files, so it cannot report changes that a removal left behind; see the
   AI agent asks the user before running it.
 - **"another isabelle-patch-control run holds the lock".** Another run (possibly in another
   environment sharing the same package cache) is working; wait and retry.
+- **conda refuses an install with `the constraint python 1.6.* cannot be fulfilled`** (or another
+  old python): run `conda install -p <prefix> -c https://conda.qiyuan.me -c conda-forge "python>=3.12"`.
 - **A removal said `could not be fully undone`.** Do what that message said, right away: once the
   last feature package is gone, `isabelle-patch-control` is gone too, and nothing else will find
   those files. After a removal with mamba, micromamba or pixi (they print no message), reinstall
