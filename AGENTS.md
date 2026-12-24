@@ -1,9 +1,10 @@
 # isabelle-patch-control
 
 For users and AI agents that meet `isabelle-patch-control` in a conda environment;
-`isabelle-patch-control help` prints this file. Every command, option, message and exit code is in
-reference.md in the tool's repository <https://github.com/xqyww123/isabelle_patch_control>. To work
-on the tool itself, read develop.md there first; to develop or release a feature, read the SKILL
+`isabelle-patch-control help` prints this file. More on the commands, options, exit codes and
+messages: reference.md in the tool's repository
+<https://github.com/xqyww123/isabelle_patch_control>. To work on the tool itself, read develop.md
+there first; to develop or release a feature, read the SKILL
 `.claude/skills/isabelle-patch-feature/SKILL.md` there.
 
 ## What this is
@@ -57,8 +58,9 @@ for this environment. Do that. The next section adds what the tool's messages do
   AI agent asks the user before running it.
 - **conda refuses an install with `the constraint python 1.6.* cannot be fulfilled`** (or another
   old python): run `conda install -p <prefix> -c https://conda.qiyuan.me -c conda-forge "python>=3.12"`.
-- **A removal said `could not be fully undone`.** Do what that message says, right away. Nothing
-  will find those files later: with no feature package installed, `status` checks no file and says
+- **A removal said `could not be fully undone`.** Do what that message says, right away; when it
+  says to reinstall `isabelle`, an AI agent asks the user first. Nothing will find those files
+  later: with no feature package installed, `status` checks no file and says
   `No feature packages are installed` (exit 0).
 - **A feature package was removed with mamba 2.x, micromamba or pixi.** They do not run the removal
   step and print no message, so the feature's changes are still in the sources. Reinstall
@@ -101,7 +103,8 @@ isabelle-patch-control [--isabelle-home DIR] [--features-dir DIR] [-v|-q] <comma
 `F` is a feature's name or its package's name. `--isabelle-home` and `--features-dir` are for a
 tree other than this environment's. The rest: `isabelle-patch-control --help` and reference.md.
 
-**Exit codes** (check these, do not parse the lines): `0` everything asked for is applied, or no
-feature package is installed; `1` something is not applied, a file could not be moved, or the lock
-is busy; `2` no Isabelle tree where expected, `git` missing or older than 2.43, or a wrong command
-line; `3` the tool refused, and its message says why.
+**Exit codes** (check these, do not parse the lines): `0` `status` found everything asked for
+applied, `apply`/`unapply` found nothing in its way, or no feature package is installed; `1`
+something is not applied, a file could not be moved, or the lock is busy; `2` no Isabelle tree
+where expected, `git` missing or older than 2.43, or a wrong command line; `3` the tool refused,
+and its message says why.

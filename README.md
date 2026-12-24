@@ -72,7 +72,7 @@ removing and re-installing packages work, and more: `isabelle-patch-control help
 
 ## Documentation
 
-- [reference.md](reference.md): every command, option, message and exit code.
+- [reference.md](reference.md): the commands, options, exit codes and main messages.
 - [develop.md](develop.md): how the tool works inside, the layout of the package, the tests.
 - [The SKILL `isabelle-patch-feature`](.claude/skills/isabelle-patch-feature/SKILL.md): how the
   features in MLML (<https://github.com/xqyww123/MLML>) are developed, released and upgraded to a
