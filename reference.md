@@ -14,7 +14,7 @@ it that way (`"$PREFIX/bin/python" -I -X utf8 -m isabelle_patch_control conda-ho
   for scripts, not for them.
 - `git` 2.43 or newer, found at `<prefix>/bin/git` first (`<prefix>\Library\bin\git.exe` on
   Windows), then on `PATH`. The conda package depends on it. Python 3.12 or newer.
-- Only conda runs the removal hook. mamba 2.x, micromamba and pixi do not.
+- Only conda runs both hooks. mamba 2.x and micromamba do not run the removal hook; pixi by default runs neither.
 
 ## Where the tree and the features come from
 

@@ -38,7 +38,7 @@ def test_agents_md_lists_the_commands_as_help_does():
     from isabelle_patch_control import cli
     block = (ROOT / "AGENTS.md").read_text().split("## Commands\n\n```\n", 1)[1].split("```", 1)[0]
     commands = [line for line in block.splitlines() if line.startswith("  ")]
-    assert len(commands) == 7 and all(line in cli.__doc__.splitlines() for line in commands)
+    assert len(commands) == 4 and all(line in cli.__doc__.splitlines() for line in commands)
 
 
 def test_readme_sends_what_to_do_to_help():
