@@ -972,6 +972,12 @@
 
 ### 2.3 conda 侧的事实（本计划要适应的）
 
+【2026-12-24 注】本节求解器方面的实测都是在 libmamba 与 classic 下做的。conda 26.10 起默认求解器是 conda-rattler-solver：
+它在 `conda remove` 时只把留下的包当偏好锁定，`isabelle` 2026 build 0 不带版本的 `python` 因此被换成 python 1.6，此后装 feature 包失败。
+修法是 `isabelle` 2026 build 1 要求 `python >=3.12`（本工具的下限），build 0 已删；本节"`conda remove` 剪掉什么、精确钉死管什么"在 rattler 下
+复测仍成立（`tools/tests/test_conda_hooks.sh` 两条腿都过）。测试与 CI 现在用 conda 的默认求解器，钩子层另留一条 libmamba 腿（d5a52ed）。
+来历：`contrib/isabelle-packaging-ci/ai-artifacts/PYTHON_FLOOR_PLAN.md`。
+
 - conda 读 `.messages.txt` 用的是不带编码参数的 `open()`（conda 25.11.1 `core/link.py:1701`）：Windows 上就是 ANSI 代码页，一个 UTF-8 写入的
   非 ASCII 字符（环境路径里的用户名之类）会让读取抛 `UnicodeDecodeError`，post-link 之后这会回滚事务、pre-unlink 之后中止 conda（代码评审一轮 C2，
   辩护方在 conda 自己的 `messages()`/`run_script` 上以 ANSI 编码复现）。所以决定 9 让钩子以 ASCII 加 `backslashreplace` 写这个文件。
@@ -1641,7 +1647,8 @@ README 已有 "Working in the Isabelle source repository" 一节。都未提交�
    Windows 的 `bin/isabelle.bat`、CI 编的 Pure/HOL/Main heap。`check_patch_sync.sh`、`MBI_VERSION` 退役。不需要 `run_constraints`、不需要 k 文件、
    不需要树哈希断言。
 2. `isabelle` 包的 post-link（`.sh` 与 `.bat`）在现有的提示之后、最后一行 `exit 0`（`recipe.yaml:208`）/`exit /b 0` 之前，按第 26、33、34 条
-   **重跑直接依赖 `isabelle` 的已装包的 post-link**，不带工具的钩子片段：`isabelle` 包依赖 python（后果见第 10 点）；扫描 `conda-meta/*.json`，
+   **重跑直接依赖 `isabelle` 的已装包的 post-link**，不带工具的钩子片段：`isabelle` 包依赖 python（后果见第 10 点；【2026-12-24】这个依赖
+   自 2026 build 1 起带下限 `python >=3.12`，见 §2.3 的注）；扫描 `conda-meta/*.json`，
    取 `depends` 里有名为 `isabelle` 的条目的包（`isabelle-semantic-data` 这类间接依赖者不算，§2.3），按依赖拓扑序，对每个
    `bin/.<包名>-post-link.sh`（Windows `Scripts\.<包名>-post-link.bat`）存在的包，在 `$PREFIX/bin` 下以 `PREFIX`、`PKG_NAME`、`PKG_VERSION`、
    `PKG_BUILDNUM` 环境运行它，忽略其退出码；跳过 `isabelle` 自己；`conda-meta` 里没有记录的包（正在被卸的）自然不在集合里；`*.c~` 文件不算
