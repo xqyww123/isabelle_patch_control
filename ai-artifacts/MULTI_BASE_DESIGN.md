@@ -193,7 +193,12 @@ developer's git configuration can neither change the tree nor change which bases
 diff, a base that only merges what the others hold, applies nothing — re-review wf_e2139a75-4ac), then
 `git write-tree`; in every order of the commits, which must all succeed and give the same tree, else
 refused naming the base that failed and the other bases that, since their merge base with it, change a
-file it changes, with git's line about the file. This is the owner's rule of section 4,
+file it changes, with git's line about the file. 【The owner 2026-12-30 (plan §0 item 49): orders are tried
+only among the commits that change a common file. One pass in the commits' order gives the tree; then
+every order of each group of two or more commits is applied to the files that they and no others change,
+a file counting together with the changed paths under it, each order from a copy of the index of X read
+once. The verdicts are those of every order of all the commits; where orders give different files, the
+refusal names the commits of that group.】 This is the owner's rule of section 4,
 applied to the bases while the feature is developed; in unusual shapes of the bases (lower features on
 different lines whose changes to one file interleave) it can differ from what the tool computes per
 feature, and the release workflow's roundtrip and accept jobs stay the last check.

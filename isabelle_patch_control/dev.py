@@ -9,6 +9,7 @@ from __future__ import annotations
 import itertools
 import os
 import re
+import shutil
 import subprocess
 import tempfile
 from pathlib import Path
@@ -59,7 +60,10 @@ def combine(repo: Path, commits: dict[str, str]) -> str:
     of the commits that no other of them contains, each one's changes since what it shares with the
     others, applied one after another as the patch tool applies a patch, in every order, with the same
     result; else refused, naming those whose changes meet.  Several merge bases count as the tree git's
-    own merge would use, their combination."""
+    own merge would use, their combination.  Only the order of the commits that change a file, or a
+    path under it, matters to that file: all changes are applied in one order, and the files are
+    grouped by the commits that change them, a file taken together with the changed paths under it;
+    every order of a group's commits is tried on the group's files."""
     independent = set(git("merge-base", "--independent", *commits.values(), cwd=repo).split())
     named: dict[str, str] = {}
     for n, c in commits.items():
@@ -81,24 +85,41 @@ def combine(repo: Path, commits: dict[str, str]) -> str:
         since = combine(repo, {b: b for b in git("merge-base", "--all", named[m], named[n], cwd=repo).split()})
         return bool(changed(since, named[m]) & changed(since, named[n]))
 
-    trees = set()
-    for order in itertools.permutations(named):
-        with tempfile.TemporaryDirectory(prefix="combine-") as tmp:
-            env = {**os.environ, "GIT_INDEX_FILE": f"{tmp}/index"}
-            run(["git", "read-tree", x], cwd=repo, env=env)
-            for n in order:
+    blocks = {n: {h: b"".join(bs) for h, bs in itertools.groupby(diff_blocks(d), lambda b: b.split(b"\n", 1)[0])}
+              for n, d in diffs.items()}          # header line -> its blocks (two for a type change)
+    paths = {re.fullmatch(rb'diff --git ("?)a/(.*)\1 \1b/\2\1', h)[2]: h for h in set().union(*blocks.values())}
+    under: dict[bytes, list[bytes]] = {}          # the shortest changed leading path -> the header lines of the paths under it,
+    for p in sorted(paths):                       # as git checks a path against a file or symbolic link above it
+        top = next(a for a in itertools.accumulate(p.split(b"/"), lambda a, c: a + b"/" + c) if a in paths)
+        under.setdefault(top, []).append(paths[p])
+    files: dict[tuple[str, ...], list[bytes]] = {}   # commits -> the header lines of the files that they and no others change
+    for hs in under.values():
+        files.setdefault(tuple(n for n in named if any(h in blocks[n] for h in hs)), []).extend(hs)
+
+    with tempfile.TemporaryDirectory(prefix="combine-") as tmp:
+        env = {**os.environ, "GIT_INDEX_FILE": f"{tmp}/index"}
+        run(["git", "read-tree", x], cwd=repo, env={**env, "GIT_INDEX_FILE": f"{tmp}/x"})
+
+        def applied(changes: dict[str, bytes]) -> str:
+            """The tree of x with `changes` (name -> diff) applied in their order."""
+            shutil.copyfile(f"{tmp}/x", f"{tmp}/index")
+            for n, diff in changes.items():
                 r = run(["git", "apply", "--cached", "--allow-empty", "--whitespace=nowarn", "--no-ignore-whitespace"], cwd=repo,
-                        env=env, input=diffs[n], check=False, text=False)
+                        env=env, input=diff, check=False, text=False)
                 if r.returncode:
                     meet = [m for m in named if m != n and meets(m, n)]
                     line = (r.stderr.decode(errors="replace").strip().splitlines() or ["?"])[-1]
                     raise Refused(f"the changes of {' and '.join([*meet, n])} cannot be applied one after the other in every "
                                   f"order ({line}): they cannot be installed together")
-            trees.add(run(["git", "write-tree"], cwd=repo, env=env).stdout.strip())
-    if len(trees) > 1:
-        raise Refused(f"the changes of {' and '.join(named)} give different files in different orders: they cannot be "
-                      "installed together")
-    return trees.pop()
+            return run(["git", "write-tree"], cwd=repo, env=env).stdout.strip()
+
+        tree = applied(diffs)
+        for names, hs in files.items():
+            if len(names) > 1 and len({applied({n: b"".join(blocks[n].get(h, b"") for h in hs) for n in order})
+                                       for order in itertools.permutations(names)}) > 1:
+                raise Refused(f"the changes of {' and '.join(names)} give different files in different orders: they cannot be "
+                              "installed together")
+    return tree
 
 
 def merge_commit(repo: Path, commits: dict[str, str], message: str) -> str:
@@ -147,12 +168,18 @@ def patch_blocks(diff: bytes) -> dict[str, bytes]:
     with '/' as '-', plus .patch) -> the file's block, byte for byte.  Mode changes, renames and
     binary diffs are not released (patch tool plan decision 16)."""
     out = {}
-    for block in (b for b in re.split(rb"(?m)^(?=diff --git )", diff) if b):
+    for block in diff_blocks(diff):
         path = block_path(block)
         if re.search(rb"(?m)^(old mode|new mode|Binary files |GIT binary patch|similarity index)", block):
             raise Refused(f"{path}: mode changes, renames and binary diffs are not released")
         out[path.replace("/", "-") + ".patch"] = block
     return out
+
+
+def diff_blocks(diff: bytes) -> list[bytes]:
+    """The blocks of one `git diff` output, one per `diff --git` line, byte for byte: one per path, two
+    (a deletion, then a creation) for a type change."""
+    return [b for b in re.split(rb"(?m)^(?=diff --git )", diff) if b]
 
 
 def block_path(block: bytes) -> str:

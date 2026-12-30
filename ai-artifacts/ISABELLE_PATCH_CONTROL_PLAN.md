@@ -923,6 +923,17 @@
       Q4 属 Isabelle-MCP，不在本工具。
     - 文案（§4）用户交本会话自决（"1 2 4 5 交给你自决"）。`AGENTS.md` 新加的一条用户要求简洁（"补丁工具 AGENTS.md 建议要简洁"），
       精简版逐字批准（"可以，照精简版定稿"）。
+49. **The every-order check of several commits tries orders only among the commits that change a common file** (2026-12-30;
+    session concept E on the owner's order, 「改，交给 Opus agent 做，之后走代码评审」; the first case was Isabelle2026/concept
+    with seven bases, about 19 minutes in `new-tree --merge`).
+    - The owner's rule: orders are tried only among the commits whose changes touch a common file; commits that change no file
+      in common need no order among themselves.
+    - The method of `dev.combine` (design §7): one pass in the commits' order gives the tree; then every order of each group of
+      two or more commits is applied to the files that they and no others change, a file counting together with the changed
+      paths under it (git checks a path against a file or symbolic link above it); the index of the start is read once.
+    - The verdicts and trees are those of every order of all the commits. Where orders give different files, the refusal names
+      the commits of that group, not every commit.
+    - Code review in MLML: `ai-artifacts/concept_E_import/patch_tool_combine_20261230/review_code/ruling.md`.
 
 作者 2026-10-24 对用户的更正（第二轮评审 C16、C22 与第三轮 C4 查出）：
 - 作者 2026-10-23 04:46 对用户说"问题 10 后半（内置 feature 出新版）消失了"是错的；该问题以问题 3 重新提出，由第 22 条解决。

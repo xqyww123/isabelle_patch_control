@@ -191,6 +191,31 @@ check "R/same and its stock tree at that commit, no merge" '[[ $(head_of "$H4/wo
 for f in p q; do nt --home "$H4" --base R/c --base R/d R/$f >/dev/null; git -C "$H4/worktrees/R-$f" push -q -u origin R/$f; done
 expect ok      "--home registers R/g on R/p and R/q, both opened on R/c and R/d with nothing of their own" -- nt --home "$H4" --base R/p --base R/q R/g
 
+echo "--- bases whose changes depend on their order"
+cd "$work/seed"; git switch -q -c R/u R/pristine; mkdir -p src
+printf '%s\n' 1 2 3 4 a b c m d e f 5 6 7 8 > src/u.ML; git add src/u.ML; git commit -q -m u
+git switch -q -c R/chg R/u; printf '%s\n' 1 2 3 4 a b c M d e f 5 6 7 8 > src/u.ML; git commit -q -am chg
+git switch -q -c R/ins R/u; printf '%s\n' 1 2 3 a b c m d e f 4 a b c m d e f 5 6 7 8 > src/u.ML; git commit -q -am ins   # a copy of chg's hunk before it
+git switch -q -c R/app R/u; printf '%s\n' 1 2 3 4 a b c m a b c m d e f d e f 5 6 7 8 > src/u.ML; git commit -q -am app   # a copy inside it
+git switch -q -c R/far R/u; commit src/far.ML
+git switch -q -c R/lo R/pristine; mkdir -p src; echo p > src/p; git add src/p; git commit -q -m lo
+git switch -q -c R/del R/lo; git rm -q src/p; git commit -q -m del
+git switch -q -c R/side R/lo; commit src/side.ML
+git switch -q -c R/pq R/pristine; mkdir -p src/p; echo q > src/p/q; git add src/p/q; git commit -q -m pq
+git switch -q -c R/t R/pristine; mkdir -p src; echo t > src/t; git add src/t; git commit -q -m t
+git switch -q -c R/link R/t; rm src/t; ln -s far.ML src/t; git add src/t; git commit -q -m link
+git switch -q -c R/mode R/t; chmod +x src/t; git commit -q -am mode
+git push -q "$work/hub.git" R/u R/chg R/ins R/app R/far R/lo R/del R/side R/pq R/t R/link R/mode
+expect refused "--home on R/ins, R/far and R/chg: R/chg changes the copy after R/ins, the original before it" -- nt --home "$H4" --base R/ins --base R/far --base R/chg R/w
+saw "names the two that change the file" "the changes of R/ins and R/chg give different files in different orders"
+expect refused "--home on R/app and R/chg: R/chg applies after R/app, R/app not after R/chg" -- nt --home "$H4" --base R/app --base R/chg R/w
+saw "names both, the one that failed last" "the changes of R/chg and R/app cannot be applied one after the other in every order"
+expect refused "--home on R/del, R/side and R/pq: src/p/q cannot be added while src/p, which R/del deletes, is a file" -- nt --home "$H4" --base R/del --base R/side --base R/pq R/w
+saw "names R/pq" "the changes of R/pq cannot be applied one after the other in every order"
+expect refused "--home on R/mode and R/link: R/mode does not apply once R/link made src/t a symbolic link" -- env LC_ALL=C isabelle-patch-control new-tree --home "$H4" --base R/mode --base R/link R/w
+saw "quotes git's line on the type change" "the changes of R/link and R/mode cannot be applied one after the other in every order (error: src/t: wrong type)"
+check "the refusals registered nothing" '[[ -z $(git -C "$H4" config -f .gitmodules submodule.worktrees/R-w.path) && ! -e $H4/worktrees/R-w ]]'
+
 echo "--- two merge bases"
 cd "$work/seed"; git switch -q -c x R/other; commit src/x.ML; git switch -q R/base; commit src/b4.ML; b4=$(git rev-parse HEAD)
 git merge -q --no-edit x; git push -q "$work/hub.git" R/base; git switch -q R/other; git merge -q --no-edit "$b4"; git push -q "$work/hub.git" R/other
